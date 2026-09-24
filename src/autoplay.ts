@@ -13,10 +13,11 @@ export class Autoplay extends BackgroundBehavior {
   _initDone: Function;
   running = false;
   polling = false;
+  seenElem = new WeakSet<HTMLElement>();
 
   static id = "Autoplay" as const;
 
-  constructor(autofetcher: AutoFetcher, startEarly = false) {
+  constructor(autofetcher: AutoFetcher) {
     super();
     this.mediaSet = new Set();
     this.autofetcher = autofetcher;
@@ -24,11 +25,9 @@ export class Autoplay extends BackgroundBehavior {
     this.promises = [];
     this._initDone = () => null;
     this.promises.push(new Promise((resolve) => (this._initDone = resolve)));
-    if (startEarly) {
-      document.addEventListener("DOMContentLoaded", async () =>
-        this.pollAudioVideo(),
-      );
-    }
+    document.addEventListener("DOMContentLoaded", async () =>
+      this.pollAudioVideo(),
+    );
   }
 
   async start() {
@@ -48,6 +47,19 @@ export class Autoplay extends BackgroundBehavior {
     }
 
     this.polling = true;
+
+    // lite-youtube player won't actually load the video embed until
+    // we click the element the first time.
+    // (It also contains a <a> button inside, but the parent lite-youtube
+    // player itself is clickable and loads the real embed.)
+    for (const [, elem] of querySelectorAllDeep("lite-youtube").entries()) {
+      // Avoid clicking the same element repeatedly should we happen to
+      // run into it multiple times
+      if (!this.seenElem.has(elem)) {
+        elem.click();
+        this.seenElem.add(elem);
+      }
+    }
 
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     while (run) {

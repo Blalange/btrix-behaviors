@@ -16,15 +16,15 @@
     "wrangler": "^4.93.0"
   },
   "scripts": {
-    "build": "vite build -c vite.config.ts && vite build -c vite.site.config.ts && node ./scripts/postbuild.mjs",
-    "build-dev": "vite build -c vite.config.ts --mode development && vite build -c vite.site.config.ts --mode development && node ./scripts/postbuild.mjs",
-    "build-dev-copy": "vite build -c vite.config.ts --mode development && vite build -c vite.site.config.ts --mode development && node ./scripts/postbuild.mjs && cat ./dist/behaviors.js | pbcopy",
+    "build": "vite build -c vite.config.ts && node ./scripts/postbuild.mjs",
+    "build-dev": "vite build -c vite.config.ts --mode development && node ./scripts/postbuild.mjs",
+    "build-dev-copy": "vite build -c vite.config.ts --mode development && node ./scripts/postbuild.mjs && cat ./dist/behaviors.js | pbcopy",
     "watch": "vite build -c vite.config.ts --watch",
     "watch-dev": "vite build -c vite.config.ts --watch --mode development",
-    "lint": "eslint --fix index.ts ./src/**/*.ts ./worker/**/*.ts ./scripts/*.mjs vite.config.ts vite.site.config.ts",
-    "lint:check": "eslint index.ts ./src/**/*.ts ./worker/**/*.ts ./scripts/*.mjs vite.config.ts vite.site.config.ts",
-    "format": "prettier --write . vite.config.ts vite.site.config.ts",
-    "format:check": "prettier --check . vite.config.ts vite.site.config.ts",
+    "lint": "eslint --fix index.ts ./src/**/*.ts ./worker/**/*.ts ./scripts/*.mjs vite.config.ts",
+    "lint:check": "eslint index.ts ./src/**/*.ts ./worker/**/*.ts ./scripts/*.mjs vite.config.ts",
+    "format": "prettier --write . vite.config.ts",
+    "format:check": "prettier --check . vite.config.ts",
     "test": "node ./scripts/test-harness.mjs",
     "test:ci": "node ./scripts/verify-build.mjs",
     "deploy": "pnpm run build && pnpm exec wrangler deploy"

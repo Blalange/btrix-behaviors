@@ -1,5 +1,5 @@
-import { FredrikstadBladBehavior } from "./fredrikstad-blad";
+import { AmediaBehavior } from "./amedia";
 
-const siteBehaviors = [FredrikstadBladBehavior] as const;
+const siteBehaviors = [AmediaBehavior] as const;
 
 export default siteBehaviors;

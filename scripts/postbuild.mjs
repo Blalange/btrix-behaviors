@@ -1,10 +1,7 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const distDir = path.resolve("dist");
-const sitesDir = path.join(distDir, "sites");
-
-await mkdir(sitesDir, { recursive: true });
 
 const html = `<!doctype html>
 <html lang="en">
@@ -20,12 +17,6 @@ const html = `<!doctype html>
       <section>
         <h2>Global bundle</h2>
         <p><a href="/behaviors.js">behaviors.js</a></p>
-      </section>
-      <section>
-        <h2>Site bundles</h2>
-        <ul>
-          <li><a href="/sites/fredrikstad-blad.js">fredrikstad-blad.js</a></li>
-        </ul>
       </section>
     </main>
   </body>

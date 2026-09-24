@@ -39,11 +39,7 @@ export class AutoFetcher extends BackgroundBehavior {
 
   static id = "Autofetcher" as const;
 
-  constructor(
-    active = false,
-    headers: Record<string, string> | null = null,
-    startEarly = false,
-  ) {
+  constructor(active = false, headers: Record<string, string> | null = null) {
     super();
 
     this.headers = headers || {};
@@ -51,9 +47,6 @@ export class AutoFetcher extends BackgroundBehavior {
     this._donePromise = new Promise((resolve) => (this._markDone = resolve));
 
     this.active = active;
-    if (this.active && startEarly) {
-      document.addEventListener("DOMContentLoaded", () => this.initObserver());
-    }
   }
 
   get numFetching() {
@@ -158,6 +151,7 @@ export class AutoFetcher extends BackgroundBehavior {
         credentials: "include",
         referrerPolicy: "origin-when-cross-origin",
         headers: this.headers,
+        priority: "low",
       } as {});
       this.debug(`Autofetch: started non-cors stream for ${url}`);
       return true;

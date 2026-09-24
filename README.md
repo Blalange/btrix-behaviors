@@ -27,10 +27,7 @@ Install dependencies with pnpm:
 pnpm install
 ```
 
-The behaviors are compiled into two script types:
-
-- A global bundle that includes all behaviors.
-- Per-site bundles that include only a single site behavior.
+The behaviors are compiled into a single global bundle that includes all behaviors.
 
 No additional dependencies are required, and the behaviors file can be pasted directly into your browser.
 
@@ -112,11 +109,9 @@ If both `siteSpecific` and `autoscroll` is specified, only one behavior is run. 
 
 Currently, the available site-specific behavior is available for:
 
-- Fredrikstad Blad (f-b.no)
+- Amedia's newspapers (all sites listed at https://www.amedia.no/aviser/amedias-aviser)
 
 Additional site-specific behaviors can be added to the [site](./src/site) directory.
-
-When adding a new site behavior, add a matching entry file under `src/entries/` so a per-site bundle is generated.
 
 To run the active behavior, call: `await __bx_behaviors.run()` after init.
 
@@ -134,26 +129,25 @@ Additional logging options may be added soon.
 
 ## Building
 
-Browsertrix Behaviors uses Vite to build. Run `pnpm run build` to build the latest bundles.
+Browsertrix Behaviors uses Vite to build. Run `pnpm run build` to build the latest bundle.
 
 Build outputs:
 
 - `dist/behaviors.js` for the global bundle.
-- `dist/sites/fredrikstad-blad.js` for the Fredrikstad Blad bundle.
 - `dist/index.html` as a landing page for the Workers site.
 
 ## Deployment
 
-Deploy the bundles as a Cloudflare Workers site using Wrangler:
+Deploy the bundle as a Cloudflare Workers site using Wrangler:
 
 1. Run `pnpm run build`.
 2. Run `pnpm run deploy`.
 
-The Worker serves the assets in `dist/` and exposes the global and per-site bundles.
+The Worker serves the assets in `dist/` and exposes the global bundle.
 
 Wrangler expects the following secrets in GitHub Actions for CI deploys:
 
 - `CLOUDFLARE_API_TOKEN`
 - `CLOUDFLARE_ACCOUNT_ID`
 
-Shared utility functions can be added to `utils.js` while site-specific behavior can be added to `lib/site`.
+Shared utility functions can be added to `src/lib/utils.ts` while site-specific behaviors can be added to `src/site`.

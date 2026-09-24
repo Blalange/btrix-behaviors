@@ -102,7 +102,7 @@ module.exports = {
   overrides: [
     {
       extends: ["plugin:@typescript-eslint/disable-type-checked"],
-      files: ["vite.config.ts", "vite.site.config.ts", ".*.cjs"],
+      files: ["vite.config.ts", ".*.cjs"],
       rules: {
         "@typescript-eslint/no-var-requires": "off",
       },

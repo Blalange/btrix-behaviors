@@ -1,13 +1,9 @@
 import { stat } from "node:fs/promises";
 import path from "node:path";
 
-const requiredFiles = [
-  "dist/behaviors.js",
-  "dist/sites/fredrikstad-blad.js",
-  "dist/index.html",
-];
+const requiredFiles = ["dist/behaviors.js", "dist/index.html"];
 
-const missing: string[] = [];
+const missing = [];
 
 for (const file of requiredFiles) {
   try {

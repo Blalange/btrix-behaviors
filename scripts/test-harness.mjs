@@ -36,11 +36,6 @@ await build({
   mode: "development",
 });
 
-await build({
-  configFile: path.join(rootDir, "vite.site.config.ts"),
-  mode: "development",
-});
-
 const browser = await puppeteer.launch({ headless: false, devtools: true });
 const page = await browser.newPage();
 

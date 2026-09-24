@@ -9,8 +9,9 @@ import {
   _setLogFunc,
   _setBehaviorManager,
   installBehaviors,
-  addLink,
+  addLinkBatch,
   checkToJsonOverride,
+  registerFrame,
 } from "./lib/utils";
 import { type AbstractBehavior, BehaviorRunner } from "./lib/behavior";
 import * as Lib from "./lib/utils";
@@ -31,7 +32,6 @@ interface BehaviorManagerOpts {
   siteSpecific?: boolean | Record<string, unknown>;
   timeout?: number;
   fetchHeaders?: Record<string, string> | null;
-  startEarly?: boolean | null;
   clickSelector?: string;
 }
 
@@ -68,19 +68,18 @@ type BehaviorInstance = InstanceType<BehaviorClass>;
 
 export class BehaviorManager {
   autofetch?: AutoFetcher;
-  behaviors: BehaviorInstance[];
+  behaviors: BehaviorInstance[] = [];
   loadedBehaviors: Record<string, BehaviorClass>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  mainBehavior: BehaviorInstance | BehaviorRunner<any, any> | null;
-  mainBehaviorClass!: BehaviorClass;
-  inited: boolean;
-  started: boolean;
+  mainBehavior: BehaviorInstance | BehaviorRunner<any, any> | null = null;
+  mainBehaviorClass: BehaviorClass | null = null;
+  inited = false;
+  started = false;
   timeout?: number;
   opts?: BehaviorManagerOpts;
   linkOpts: LinkOpts;
 
   constructor() {
-    this.behaviors = [];
     this.loadedBehaviors = siteBehaviors.reduce<Record<string, BehaviorClass>>(
       (behaviors, next) => {
         behaviors[next.id] = next;
@@ -88,14 +87,12 @@ export class BehaviorManager {
       },
       {},
     );
-    this.mainBehavior = null;
-    this.inited = false;
-    this.started = false;
     this.linkOpts = {
       selector: DEFAULT_LINK_SELECTOR,
       extractName: DEFAULT_LINK_EXTRACT,
     };
     void behaviorLog("Loaded behaviors for: " + self.location.href);
+    registerFrame();
   }
 
   init(
@@ -133,11 +130,7 @@ export class BehaviorManager {
       }
     }
 
-    this.autofetch = new AutoFetcher(
-      !!opts.autofetch,
-      opts.fetchHeaders,
-      !!opts.startEarly,
-    );
+    this.autofetch = new AutoFetcher(!!opts.autofetch, opts.fetchHeaders);
 
     if (opts.autofetch) {
       void behaviorLog("Using AutoFetcher");
@@ -146,7 +139,7 @@ export class BehaviorManager {
 
     if (opts.autoplay) {
       void behaviorLog("Using Autoplay");
-      this.behaviors.push(new Autoplay(this.autofetch, !!opts.startEarly));
+      this.behaviors.push(new Autoplay(this.autofetch));
     }
 
     if (opts.autoclick) {
@@ -182,6 +175,17 @@ export class BehaviorManager {
         const siteBehaviorClass = this.loadedBehaviors[name];
         if ("isMatch" in siteBehaviorClass && siteBehaviorClass.isMatch()) {
           void behaviorLog("Using Site-Specific Behavior: " + name);
+
+          const { onPageInit } = siteBehaviorClass as {
+            onPageInit?: () => void;
+          };
+          if (onPageInit) {
+            void behaviorLog(
+              "Calling onPageInit for Site-Specific Behavior " + name,
+            );
+            onPageInit();
+          }
+
           this.mainBehaviorClass = siteBehaviorClass;
           const siteSpecificOpts =
             typeof opts.siteSpecific === "object"
@@ -200,6 +204,7 @@ export class BehaviorManager {
             );
           }
           siteMatch = true;
+
           break;
         }
       }
@@ -287,14 +292,14 @@ export class BehaviorManager {
 
   async awaitPageLoad() {
     this.selectMainBehavior();
-    const mainBehavior = this.mainBehavior as
-      | (AbstractBehavior<unknown, unknown> & { awaitPageLoad?: Function })
-      | null;
-
-    if (mainBehavior?.awaitPageLoad) {
+    if (
+      this.mainBehavior &&
+      "awaitPageLoad" in this.mainBehavior &&
+      (this.mainBehavior as AbstractBehavior<unknown, unknown>).awaitPageLoad
+    ) {
       void behaviorLog("Waiting for custom page load via behavior");
       // @ts-expect-error TODO why isn't `log` passed in here? It seems like functions expect it to be
-      await mainBehavior.awaitPageLoad({ Lib });
+      await this.mainBehavior.awaitPageLoad({ Lib });
     } else {
       void behaviorLog("No custom wait behavior");
     }
@@ -368,12 +373,14 @@ export class BehaviorManager {
   }
 
   pause() {
-    void behaviorLog("Pausing Main Behavior" + this.mainBehaviorClass.name);
+    void behaviorLog(`Pausing Main Behavior ${this.mainBehaviorClass?.name}`);
     this.behaviors.forEach((x) => "pause" in x && x.pause());
   }
 
   unpause() {
-    void behaviorLog("Unpausing Main Behavior: " + this.mainBehaviorClass.name);
+    void behaviorLog(
+      `Unpausing Main Behavior: ${this.mainBehaviorClass?.name}`,
+    );
     this.behaviors.forEach((x) => "unpause" in x && x.unpause());
   }
 
@@ -422,10 +429,10 @@ export class BehaviorManager {
     });
 
     const promises: Promise<void>[] = [];
-
-    for (const url of urls) {
-      promises.push(addLink(url));
-    }
+    // add link for each matched URL, but only if in scope
+    // this is called from main link extraction in the crawler
+    // pass true to always follow scope, even if allowed to ignore
+    promises.push(addLinkBatch(Array.from(urls), true));
 
     await Promise.allSettled(promises);
   }
